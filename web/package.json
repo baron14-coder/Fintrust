@@ -2,7 +2,7 @@
   "name": "fintrust-web",
   "version": "1.0.0",
   "private": true,
-  "description": "FinTrust web portal - deliberately insecure for Security Champions training",
+  "description": "FinTrust Training Lab — fictional classroom sample UI with local demo data only",
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",

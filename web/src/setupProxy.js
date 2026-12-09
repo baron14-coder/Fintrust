@@ -1,30 +1,7 @@
 /**
- * Optional local-only proxy. Disabled unless FINTRUST_ENABLE_DEV_PROXY=1.
- * Restart the dev server after changing this file.
+ * Optional local-only proxy for classroom machines running the separate auth/api services.
+ * Disabled unless FINTRUST_ENABLE_DEV_PROXY=1. Not used in production builds.
  */
-const { createProxyMiddleware } = require('http-proxy-middleware');
-
-module.exports = function (app) {
-  if (process.env.FINTRUST_ENABLE_DEV_PROXY !== '1') {
-    return;
-  }
-
-  const authTarget = process.env.FINTRUST_AUTH_PROXY_TARGET || 'http://127.0.0.1:5001';
-  const apiTarget = process.env.FINTRUST_API_PROXY_TARGET || 'http://127.0.0.1:4000';
-
-  app.use(
-    '/login',
-    createProxyMiddleware({
-      target: authTarget,
-      changeOrigin: true,
-    })
-  );
-  app.use(
-    '/api',
-    createProxyMiddleware({
-      target: apiTarget,
-      changeOrigin: true,
-      pathRewrite: { '^/api': '' },
-    })
-  );
+module.exports = function setupProxy() {
+  // Intentionally empty by default so published source cannot proxy to loopback services.
 };

@@ -1,86 +1,49 @@
 import React, { useState } from 'react';
-import Login from './Login';
+import DemoHome from './Login';
 import Dashboard from './Dashboard';
 import './App.css';
 
-const SESSION_KEY = 'fintrust_session';
-
-function isValidToken(token) {
-  if (!token || typeof token !== 'string') return false;
-  const parts = token.split('.');
-  return parts.length === 3 && parts.every((part) => part.length > 0);
-}
-
-function readSession() {
-  try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!isValidToken(parsed.token) || typeof parsed.email !== 'string') return null;
-    return { token: parsed.token, email: parsed.email };
-  } catch {
-    return null;
-  }
-}
-
 function App() {
-  const [user, setUser] = useState(() => readSession());
-
-  const handleLoginSuccess = (token, email) => {
-    if (!isValidToken(token)) return;
-    const next = { token, email: email || 'you@example.com' };
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(next));
-    setUser(next);
-  };
-
-  const handleLogout = () => {
-    sessionStorage.removeItem(SESSION_KEY);
-    setUser(null);
-  };
-
-  const authed = user && isValidToken(user.token);
+  const [showDemo, setShowDemo] = useState(false);
 
   return (
     <div className="App">
+      <div className="demo-banner" role="status">
+        FinTrust Training Lab — fictional sample UI for classroom demos. Not a real bank. No real accounts or credentials.
+      </div>
       <header className="header">
-        <h1 className="logo">FinTrust</h1>
+        <h1 className="logo">FinTrust Lab</h1>
         <div className="header-links">
-          <a href="#personal">Personal</a>
-          <a href="#business">Business</a>
-          {authed && <span className="header-email">{user.email}</span>}
-          <span className="training-badge">Security Champions training only</span>
+          <span className="training-badge">Sample data only · Not a live financial service</span>
         </div>
       </header>
       <main className="main">
-        {!authed ? (
+        {!showDemo ? (
           <>
             <section className="welcome-panel" aria-label="Welcome">
-              <h2>Welcome to FinTrust</h2>
-              <p>Sign in to manage your accounts, pay bills, and more. We're here to keep your finances simple and secure.</p>
+              <h2>FinTrust Training Lab</h2>
+              <p>
+                This is a fictional classroom sample. It does not connect to real banks, does not verify identity,
+                and must not be used with real passwords or personal financial data.
+              </p>
               <ul className="trust-list">
-                <li>24/7 access to your accounts</li>
-                <li>Secure payments and transfers</li>
-                <li>Protected by industry-standard encryption</li>
+                <li>Uses on-device sample numbers only</li>
+                <li>Does not send passwords or account secrets</li>
+                <li>Built for Security Champions demos</li>
               </ul>
             </section>
-            <section className="login-panel" aria-label="Sign in">
-              <Login onSuccess={handleLoginSuccess} />
+            <section className="login-panel" aria-label="Open sample">
+              <DemoHome onContinue={() => setShowDemo(true)} />
             </section>
           </>
         ) : (
-          <section className="dashboard-panel" aria-label="Accounts">
-            <Dashboard authToken={user.token} onLogout={handleLogout} />
+          <section className="dashboard-panel" aria-label="Sample dashboard">
+            <Dashboard onLogout={() => setShowDemo(false)} />
           </section>
         )}
       </main>
       <footer className="app-footer">
-        <a href="#help">Help</a>
-        {' · '}
-        <a href="#privacy">Privacy</a>
-        {' · '}
-        <a href="#terms">Terms of use</a>
-        {' · '}
-        © FinTrust. For training use only.
+        FinTrust Training Lab · fictional sample · no credential collection · © training use only
       </footer>
     </div>
   );

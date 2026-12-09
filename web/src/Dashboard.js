@@ -1,45 +1,30 @@
 /**
- * Post-login dashboard – accounts, transfer, pay bill, statements.
- * Deliberate flaws: IDOR (view any account statements), no CSRF on forms, API has no auth.
+ * Sample dashboard using only in-browser demo data.
+ * No remote API calls and no cross-account lookups.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 
-const API_BASE = '';
-const DEMO_ACCOUNT = { id: '1', email: 'alice@example.com', balance: 1250.5 };
+const DEMO_ACCOUNT = {
+  id: 'demo-1',
+  email: 'demo.user@example.invalid',
+  balance: 1250.5,
+};
 
-function authHeaders(authToken, extra = {}) {
-  return {
-    ...extra,
-    ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-  };
-}
+const DEMO_TRANSACTIONS = [
+  { id: 'T1', date: '2026-12-09', description: 'Sample salary credit', amount: 1200, type: 'credit' },
+  { id: 'T2', date: '2026-12-08', description: 'Sample card payment', amount: -45.32, type: 'debit' },
+  { id: 'T3', date: '2026-12-07', description: 'Sample utilities', amount: -62, type: 'debit' },
+];
 
-export default function Dashboard({ onLogout, authToken }) {
+export default function Dashboard({ onLogout }) {
   const [view, setView] = useState('overview');
-  const [account, setAccount] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!authToken) {
-      setError('Sign in required.');
-      setLoading(false);
-      return () => { cancelled = true; };
-    }
-    fetch(`${API_BASE}/api/users/1`, { headers: authHeaders(authToken) })
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Failed'))))
-      .then((data) => { if (!cancelled) setAccount(data); })
-      .catch(() => { if (!cancelled) { setAccount(DEMO_ACCOUNT); setError(null); } })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [authToken]);
+  const account = DEMO_ACCOUNT;
 
   const nav = [
     { id: 'overview', label: 'Overview' },
-    { id: 'transfer', label: 'Transfer' },
-    { id: 'pay', label: 'Pay a bill' },
+    { id: 'transfer', label: 'Transfer (sample)' },
+    { id: 'pay', label: 'Pay a bill (sample)' },
     { id: 'statements', label: 'Statements' },
     { id: 'chatbot', label: 'Support chatbot' },
   ];
@@ -48,15 +33,17 @@ export default function Dashboard({ onLogout, authToken }) {
     <div className="dashboard">
       <div className="dashboard-header">
         <div>
-          <h2>Accounts</h2>
-          <p className="dashboard-welcome">Welcome back. Here’s an overview of your accounts.</p>
+          <h2>Sample accounts</h2>
+          <p className="dashboard-welcome">
+            Local demo data only. No live balances, transfers, or statements are loaded from a server.
+          </p>
         </div>
         <button type="button" className="btn btn-outline" onClick={onLogout}>
-          Sign out
+          Back to intro
         </button>
       </div>
 
-      <nav className="dashboard-nav" aria-label="Account sections">
+      <nav className="dashboard-nav" aria-label="Sample sections">
         {nav.map(({ id, label }) => (
           <button
             key={id}
@@ -69,28 +56,11 @@ export default function Dashboard({ onLogout, authToken }) {
         ))}
       </nav>
 
-      {loading && <p className="dashboard-loading">Loading…</p>}
-      {error && <div className="message">{error}</div>}
-
-      {account && !loading && (
-        <>
-          {view === 'overview' && (
-            <Overview account={account} />
-          )}
-          {view === 'transfer' && (
-            <Transfer account={account} authToken={authToken} />
-          )}
-          {view === 'pay' && (
-            <PayBill account={account} authToken={authToken} />
-          )}
-          {view === 'statements' && (
-            <Statements account={account} authToken={authToken} />
-          )}
-          {view === 'chatbot' && (
-            <Chatbot authToken={authToken} />
-          )}
-        </>
-      )}
+      {view === 'overview' && <Overview account={account} />}
+      {view === 'transfer' && <Transfer account={account} />}
+      {view === 'pay' && <PayBill />}
+      {view === 'statements' && <Statements />}
+      {view === 'chatbot' && <Chatbot />}
     </div>
   );
 }
@@ -100,11 +70,11 @@ function Overview({ account }) {
     <>
       <div className="account-card">
         <div className="account-card-header">
-          <span className="account-type">Current account</span>
-          <span className="account-id">**** {account.id}</span>
+          <span className="account-type">Sample current account</span>
+          <span className="account-id">Demo {account.id}</span>
         </div>
         <div className="account-balance">
-          <span className="account-balance-label">Available balance</span>
+          <span className="account-balance-label">Sample available balance</span>
           <span className="account-balance-amount">
             £{Number(account.balance).toLocaleString('en-GB', { minimumFractionDigits: 2 })}
           </span>
@@ -112,77 +82,65 @@ function Overview({ account }) {
         <div className="account-meta">{account.email}</div>
       </div>
       <div className="dashboard-section">
-        <h3>Recent activity</h3>
+        <h3>Recent sample activity</h3>
         <ul className="activity-list">
-          <li>
-            <span className="activity-desc">Salary credit</span>
-            <span className="activity-amount positive">+£1,200.00</span>
-            <span className="activity-date">Today</span>
-          </li>
-          <li>
-            <span className="activity-desc">Card payment – Supermarket</span>
-            <span className="activity-amount negative">−£45.32</span>
-            <span className="activity-date">Yesterday</span>
-          </li>
-          <li>
-            <span className="activity-desc">Direct debit – Utilities</span>
-            <span className="activity-amount negative">−£62.00</span>
-            <span className="activity-date">2 days ago</span>
-          </li>
+          {DEMO_TRANSACTIONS.map((t) => (
+            <li key={t.id}>
+              <span className="activity-desc">{t.description}</span>
+              <span className={`activity-amount ${t.amount >= 0 ? 'positive' : 'negative'}`}>
+                {t.amount >= 0 ? '+' : ''}£{Math.abs(Number(t.amount)).toFixed(2)}
+              </span>
+              <span className="activity-date">{t.date}</span>
+            </li>
+          ))}
         </ul>
       </div>
     </>
   );
 }
 
-function Transfer({ account, authToken }) {
+function Transfer({ account }) {
   const [toAccount, setToAccount] = useState('');
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
   const [status, setStatus] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setStatus(null);
-    setSubmitting(true);
-    fetch(`${API_BASE}/api/transfers`, {
-      method: 'POST',
-      headers: authHeaders(authToken, { 'Content-Type': 'application/json' }),
-      body: JSON.stringify({
-        fromUserId: account.id,
-        toUserId: toAccount || '2',
-        amount: parseFloat(amount) || 0,
-        reference: reference || 'Transfer',
-      }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        setStatus({ type: 'success', message: data.message || 'Transfer submitted successfully.', ref: data.transferId });
-        setAmount('');
-        setReference('');
-      })
-      .catch(() => setStatus({ type: 'error', message: 'Transfer failed. Is the API running on port 4000?' }))
-      .finally(() => setSubmitting(false));
+    setStatus({
+      type: 'success',
+      message: 'Sample only — nothing was sent. No money moved.',
+      ref: `DEMO-${Date.now()}`,
+    });
+    setAmount('');
+    setReference('');
+    setToAccount('');
   };
 
   return (
     <div className="form-card">
-      <h3>Transfer money</h3>
-      <p className="form-card-desc">Move money to another FinTrust account. No auth check on API (training).</p>
+      <h3>Sample transfer</h3>
+      <p className="form-card-desc">Practice form only. Submitting stays in this browser and never calls an API.</p>
       <form onSubmit={handleSubmit}>
         <div className="form-group">
-          <label htmlFor="transfer-from">From account</label>
-          <input id="transfer-from" type="text" value={`**** ${account.id} – £${Number(account.balance).toFixed(2)}`} readOnly className="input-readonly" />
+          <label htmlFor="transfer-from">From (sample)</label>
+          <input
+            id="transfer-from"
+            type="text"
+            value={`Demo ${account.id} – £${Number(account.balance).toFixed(2)}`}
+            readOnly
+            className="input-readonly"
+          />
         </div>
         <div className="form-group">
-          <label htmlFor="transfer-to">To account (user ID – IDOR: try 2 or 3)</label>
+          <label htmlFor="transfer-to">To (sample label)</label>
           <input
             id="transfer-to"
             type="text"
             value={toAccount}
             onChange={(e) => setToAccount(e.target.value)}
-            placeholder="e.g. 2"
+            placeholder="e.g. Sample payee"
+            autoComplete="off"
           />
         </div>
         <div className="form-group">
@@ -206,10 +164,11 @@ function Transfer({ account, authToken }) {
             value={reference}
             onChange={(e) => setReference(e.target.value)}
             placeholder="Optional"
+            autoComplete="off"
           />
         </div>
-        <button type="submit" className="btn" disabled={submitting}>
-          {submitting ? 'Submitting…' : 'Submit transfer'}
+        <button type="submit" className="btn">
+          Simulate transfer
         </button>
       </form>
       {status && (
@@ -222,51 +181,39 @@ function Transfer({ account, authToken }) {
   );
 }
 
-function PayBill({ authToken }) {
+function PayBill() {
   const [payee, setPayee] = useState('');
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
   const [status, setStatus] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setStatus(null);
-    setSubmitting(true);
-    fetch(`${API_BASE}/api/payments`, {
-      method: 'POST',
-      headers: authHeaders(authToken, { 'Content-Type': 'application/json' }),
-      body: JSON.stringify({
-        payeeName: payee,
-        amount: parseFloat(amount) || 0,
-        reference: reference || 'Bill payment',
-      }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        setStatus({ type: 'success', message: data.message || 'Payment scheduled.', ref: data.paymentId });
-        setPayee('');
-        setAmount('');
-        setReference('');
-      })
-      .catch(() => setStatus({ type: 'error', message: 'Payment failed. Is the API running?' }))
-      .finally(() => setSubmitting(false));
+    setStatus({
+      type: 'success',
+      message: 'Sample only — payment was not scheduled anywhere.',
+      ref: `DEMO-PAY-${Date.now()}`,
+    });
+    setPayee('');
+    setAmount('');
+    setReference('');
   };
 
   return (
     <div className="form-card">
-      <h3>Pay a bill</h3>
-      <p className="form-card-desc">Set up a payment. No CSRF or auth on API (training).</p>
+      <h3>Sample bill payment</h3>
+      <p className="form-card-desc">Practice form only. No payee receives money or data.</p>
       <form onSubmit={handleSubmit}>
         <div className="form-group">
-          <label htmlFor="payee">Payee name</label>
+          <label htmlFor="payee">Payee name (sample)</label>
           <input
             id="payee"
             type="text"
             value={payee}
             onChange={(e) => setPayee(e.target.value)}
-            placeholder="e.g. British Gas"
+            placeholder="e.g. Sample Utilities"
             required
+            autoComplete="off"
           />
         </div>
         <div className="form-group">
@@ -289,11 +236,12 @@ function PayBill({ authToken }) {
             type="text"
             value={reference}
             onChange={(e) => setReference(e.target.value)}
-            placeholder="Account or reference"
+            placeholder="Sample reference"
+            autoComplete="off"
           />
         </div>
-        <button type="submit" className="btn" disabled={submitting}>
-          {submitting ? 'Submitting…' : 'Schedule payment'}
+        <button type="submit" className="btn">
+          Simulate payment
         </button>
       </form>
       {status && (
@@ -306,166 +254,82 @@ function PayBill({ authToken }) {
   );
 }
 
-function Statements({ account, authToken }) {
-  const [accountId, setAccountId] = useState(account.id);
-  const [transactions, setTransactions] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState(null);
-
-  const loadTransactions = (id) => {
-    const targetId = id || accountId;
-    setLoading(true);
-    setLoadError(null);
-    fetch(`${API_BASE}/api/users/${targetId}/transactions`, {
-      headers: authHeaders(authToken),
-    })
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Failed'))))
-      .then((data) => { setTransactions(Array.isArray(data) ? data : []); })
-      .catch(() => { setLoadError('Could not load. Try account 1, 2, or 3 (IDOR demo).'); setTransactions([]); })
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { loadTransactions(account.id); }, [account.id, authToken]);
-
-  const handleView = (e) => {
-    e.preventDefault();
-    loadTransactions(accountId);
-  };
-
+function Statements() {
   return (
     <div className="form-card">
-      <h3>Statements &amp; transactions</h3>
+      <h3>Sample statements</h3>
       <p className="form-card-desc">
-        View transactions. IDOR: change account ID to view another user’s transactions (training).
+        Fixed demo transactions for the sample account only. There is no account-ID lookup.
       </p>
-      <form onSubmit={handleView} className="statements-form">
-        <div className="form-group">
-          <label htmlFor="stmt-account">Account ID</label>
-          <input
-            id="stmt-account"
-            type="text"
-            value={accountId}
-            onChange={(e) => setAccountId(e.target.value)}
-            placeholder="1, 2, or 3"
-          />
-        </div>
-        <button type="submit" className="btn btn-outline">View statements</button>
-      </form>
-      {loadError && <div className="message">{loadError}</div>}
-      {loading && <p className="dashboard-loading">Loading…</p>}
-      {transactions.length > 0 && (
-        <ul className="activity-list" style={{ marginTop: '1rem' }}>
-          {transactions.map((t) => (
-            <li key={t.id}>
-              <span className="activity-desc">{t.description}</span>
-              <span className={`activity-amount ${t.amount >= 0 ? 'positive' : 'negative'}`}>
-                {t.amount >= 0 ? '+' : ''}£{Number(t.amount).toFixed(2)}
-              </span>
-              <span className="activity-date">{t.date}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="activity-list" style={{ marginTop: '1rem' }}>
+        {DEMO_TRANSACTIONS.map((t) => (
+          <li key={t.id}>
+            <span className="activity-desc">{t.description}</span>
+            <span className={`activity-amount ${t.amount >= 0 ? 'positive' : 'negative'}`}>
+              {t.amount >= 0 ? '+' : ''}£{Number(t.amount).toFixed(2)}
+            </span>
+            <span className="activity-date">{t.date}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
 
-function Chatbot({ authToken }) {
+function Chatbot() {
   const [messages, setMessages] = useState([
     {
       id: 1,
       sender: 'bot',
-      text: 'Hi, I am the FinTrust support chatbot (training only). Ask me about your balance, transfers, or today’s security exercise.',
+      text: 'Hi — this is a local sample chatbot. Replies stay in your browser and are not sent to a server.',
     },
   ]);
   const [input, setInput] = useState('');
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState(null);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     const trimmed = input.trim();
     if (!trimmed) return;
 
-    const userMessage = {
-      id: Date.now(),
-      sender: 'user',
-      text: trimmed,
+    const userMessage = { id: Date.now(), sender: 'user', text: trimmed };
+    const botMessage = {
+      id: Date.now() + 1,
+      sender: 'bot',
+      text: `Sample reply (local only): you said “${trimmed}”.`,
     };
-
-    setMessages((current) => [...current, userMessage]);
+    setMessages((current) => [...current, userMessage, botMessage]);
     setInput('');
-    setSending(true);
-    setError(null);
-
-    fetch(`${API_BASE}/api/chatbot`, {
-      method: 'POST',
-      headers: authHeaders(authToken, { 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ message: trimmed }),
-    })
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Request failed'))))
-      .then((data) => {
-        const botText = data && data.reply
-          ? data.reply
-          : 'Mock chatbot response (training only).';
-        const botMessage = {
-          id: Date.now() + 1,
-          sender: 'bot',
-          text: botText,
-        };
-        setMessages((current) => [...current, botMessage]);
-      })
-      .catch(() => {
-        setError('Chatbot is unavailable. Is the API running on port 4000?');
-      })
-      .finally(() => {
-        setSending(false);
-      });
   };
 
   return (
     <div className="chatbot-card">
-      <h3>AI support chatbot (mock)</h3>
-      <p className="form-card-desc">
-        Training-only chatbot connected to a mocked API. Try different questions – it will echo your prompt in its reply.
-      </p>
+      <h3>Sample support chatbot</h3>
+      <p className="form-card-desc">On-device mock. No messages leave this page.</p>
       <div className="chatbot-window" aria-live="polite">
         {messages.map((m) => (
           <div
             key={m.id}
-            className={`chatbot-message chatbot-message-${m.sender}`}
+            className={`chatbot-message ${m.sender === 'bot' ? 'chatbot-message-bot' : 'chatbot-message-user'}`}
           >
-            <span className="chatbot-message-sender">
-              {m.sender === 'bot' ? 'Chatbot' : 'You'}
-            </span>
-            <p className="chatbot-message-text">
-              {m.text}
-            </p>
+            <span className="chatbot-message-sender">{m.sender === 'bot' ? 'Sample bot' : 'You'}</span>
+            <p className="chatbot-message-text">{m.text}</p>
           </div>
         ))}
       </div>
       <form onSubmit={handleSubmit} className="chatbot-form">
-        <label htmlFor="chatbot-input" className="visually-hidden">
-          Ask the chatbot a question
-        </label>
         <div className="chatbot-input-row">
           <input
-            id="chatbot-input"
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Type your question…"
+            placeholder="Ask a sample question"
+            autoComplete="off"
           />
-          <button type="submit" className="btn" disabled={sending}>
-            {sending ? 'Sending…' : 'Send'}
+          <button type="submit" className="btn">
+            Send
           </button>
         </div>
       </form>
-      {error && (
-        <div className="message error" role="alert">
-          {error}
-        </div>
-      )}
     </div>
   );
 }

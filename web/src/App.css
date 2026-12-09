@@ -38,6 +38,16 @@ body {
   flex-direction: column;
 }
 
+.demo-banner {
+  background: #ffedd5;
+  color: #9a3412;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid #fdba74;
+}
+
 /* Top bar – banking header */
 .header {
   background: var(--navy);
