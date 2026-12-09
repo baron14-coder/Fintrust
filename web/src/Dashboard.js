@@ -8,7 +8,14 @@ import React, { useState, useEffect } from 'react';
 const API_BASE = '';
 const DEMO_ACCOUNT = { id: '1', email: 'alice@example.com', balance: 1250.5 };
 
-export default function Dashboard({ onLogout }) {
+function authHeaders(authToken, extra = {}) {
+  return {
+    ...extra,
+    ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+  };
+}
+
+export default function Dashboard({ onLogout, authToken }) {
   const [view, setView] = useState('overview');
   const [account, setAccount] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -16,13 +23,18 @@ export default function Dashboard({ onLogout }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${API_BASE}/api/users/1`)
+    if (!authToken) {
+      setError('Sign in required.');
+      setLoading(false);
+      return () => { cancelled = true; };
+    }
+    fetch(`${API_BASE}/api/users/1`, { headers: authHeaders(authToken) })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Failed'))))
       .then((data) => { if (!cancelled) setAccount(data); })
       .catch(() => { if (!cancelled) { setAccount(DEMO_ACCOUNT); setError(null); } })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [authToken]);
 
   const nav = [
     { id: 'overview', label: 'Overview' },
@@ -66,16 +78,16 @@ export default function Dashboard({ onLogout }) {
             <Overview account={account} />
           )}
           {view === 'transfer' && (
-            <Transfer account={account} />
+            <Transfer account={account} authToken={authToken} />
           )}
           {view === 'pay' && (
-            <PayBill account={account} />
+            <PayBill account={account} authToken={authToken} />
           )}
           {view === 'statements' && (
-            <Statements account={account} />
+            <Statements account={account} authToken={authToken} />
           )}
           {view === 'chatbot' && (
-            <Chatbot />
+            <Chatbot authToken={authToken} />
           )}
         </>
       )}
@@ -123,7 +135,7 @@ function Overview({ account }) {
   );
 }
 
-function Transfer({ account }) {
+function Transfer({ account, authToken }) {
   const [toAccount, setToAccount] = useState('');
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
@@ -136,7 +148,7 @@ function Transfer({ account }) {
     setSubmitting(true);
     fetch(`${API_BASE}/api/transfers`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders(authToken, { 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         fromUserId: account.id,
         toUserId: toAccount || '2',
@@ -210,7 +222,7 @@ function Transfer({ account }) {
   );
 }
 
-function PayBill() {
+function PayBill({ authToken }) {
   const [payee, setPayee] = useState('');
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
@@ -223,7 +235,7 @@ function PayBill() {
     setSubmitting(true);
     fetch(`${API_BASE}/api/payments`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders(authToken, { 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         payeeName: payee,
         amount: parseFloat(amount) || 0,
@@ -294,7 +306,7 @@ function PayBill() {
   );
 }
 
-function Statements({ account }) {
+function Statements({ account, authToken }) {
   const [accountId, setAccountId] = useState(account.id);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -304,14 +316,16 @@ function Statements({ account }) {
     const targetId = id || accountId;
     setLoading(true);
     setLoadError(null);
-    fetch(`${API_BASE}/api/users/${targetId}/transactions`)
+    fetch(`${API_BASE}/api/users/${targetId}/transactions`, {
+      headers: authHeaders(authToken),
+    })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Failed'))))
       .then((data) => { setTransactions(Array.isArray(data) ? data : []); })
       .catch(() => { setLoadError('Could not load. Try account 1, 2, or 3 (IDOR demo).'); setTransactions([]); })
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { loadTransactions(account.id); }, [account.id]);
+  useEffect(() => { loadTransactions(account.id); }, [account.id, authToken]);
 
   const handleView = (e) => {
     e.preventDefault();
@@ -356,7 +370,7 @@ function Statements({ account }) {
   );
 }
 
-function Chatbot() {
+function Chatbot({ authToken }) {
   const [messages, setMessages] = useState([
     {
       id: 1,
@@ -386,7 +400,7 @@ function Chatbot() {
 
     fetch(`${API_BASE}/api/chatbot`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders(authToken, { 'Content-Type': 'application/json' }),
       body: JSON.stringify({ message: trimmed }),
     })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Request failed'))))

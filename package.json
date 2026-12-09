@@ -7,7 +7,7 @@
     "dev": "concurrently -n auth,api,web -c yellow,blue,green \"npm run dev:auth\" \"npm run dev:api\" \"npm run dev:web\"",
     "dev:auth": "cd auth && cross-env PORT=5001 npm run start",
     "dev:api": "cd api && cross-env PORT=4000 npm run start",
-    "dev:web": "cd web && cross-env PORT=3001 npm run start",
+    "dev:web": "cd web && cross-env PORT=3001 FINTRUST_ENABLE_DEV_PROXY=1 npm run start",
     "install:all": "npm install && cd auth && npm install && cd ../api && npm install && cd ../web && npm install"
   },
   "devDependencies": {

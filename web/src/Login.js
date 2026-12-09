@@ -1,8 +1,5 @@
 /**
- * DELIBERATE SECURITY FLAW (Training only)
- * - Raw user input is rendered without escaping → XSS
- * - No CSRF token or Content-Security-Policy
- * Used in Secure Coding / OWASP sessions.
+ * FinTrust login form.
  */
 
 import React, { useState } from 'react';
@@ -22,7 +19,7 @@ export default function Login({ onSuccess }) {
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
   const [message, setMessage] = useState('');
-  const [userInput, setUserInput] = useState('');
+  const [displayName, setDisplayName] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -103,18 +100,17 @@ export default function Login({ onSuccess }) {
         Enrolled? <a href="#register">Register for online access</a>.
       </div>
 
-      {/* DELIBERATE XSS: user input rendered as HTML without sanitization */}
       <div className="xss-demo">
-        <label htmlFor="xss-input">Display name (XSS demo)</label>
-        <p className="xss-notice">Training only: this field renders input as HTML.</p>
+        <label htmlFor="display-name">Display name</label>
+        <p className="xss-notice">Shown as plain text only.</p>
         <input
-          id="xss-input"
+          id="display-name"
           type="text"
-          value={userInput}
-          onChange={(e) => setUserInput(e.target.value)}
-          placeholder="e.g. Your name or script payload"
+          value={displayName}
+          onChange={(e) => setDisplayName(e.target.value)}
+          placeholder="e.g. Your name"
         />
-        <div className="output" dangerouslySetInnerHTML={{ __html: userInput || '(empty)' }} />
+        <div className="output">{displayName || '(empty)'}</div>
       </div>
     </div>
   );
